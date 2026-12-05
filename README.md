@@ -6,7 +6,7 @@ Hover a blank to peek at the answer, click it to pin it open, or walk through th
 
 The unit of covering is **one contiguous masked span** — one blank is one span, not a line, a list item, or a table row.
 
-Works in both Reading view and Live Preview.
+Works in both Reading view and Live Preview. Desktop only: the workflow is built around hover and keyboard shortcuts.
 
 ## Syntax
 
@@ -27,6 +27,7 @@ An answer may be a single word, a whole sentence, or span several lines. Lists, 
 - **Add / remove masks with the keyboard** — select text and press `Alt+W` to wrap it in `@@…@@`; hover a blank and press `Alt+Shift+W` to strip its markers. Editing only, so Reading view stays read-only, and both are undoable with `Ctrl+Z`.
 - **Per-note bulk commands** — unpin everything, clear all colours, or strip every `@@` in the note.
 - **Every hotkey is configurable**, with a primary and a backup key per action.
+- **English and Chinese UI** — settings, commands and notices follow your Obsidian interface language.
 
 In editor views the target blank is chosen by **mouse position** — the blank under the pointer is the one that gets coloured or toggled; the caret is only a fallback.
 

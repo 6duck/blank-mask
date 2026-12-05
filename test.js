@@ -91,5 +91,18 @@ console.log('一键清除全文 @@（stripMasks）:');
   eq('没有遮黑时 count 为 0', m.stripMasks('甲 乙', '@@', '@@').count, 0);
 }
 
+console.log('界面语言判定:');
+{
+  const setLang = (v) => { global.window = { localStorage: { getItem: () => v } }; };
+  setLang('zh-CN');
+  eq('中文界面用中文', m.tr('中文', 'English'), '中文');
+  setLang('zh');
+  eq('zh 也用中文', m.tr('中文', 'English'), '中文');
+  setLang('en');
+  eq('英文界面用英文', m.tr('中文', 'English'), 'English');
+  setLang(null);
+  eq('没设置时默认英文', m.tr('中文', 'English'), 'English');
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

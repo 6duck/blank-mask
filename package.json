@@ -4,7 +4,7 @@
   "private": true,
   "description": "Obsidian plugin: cover @@answer@@ blanks, hover to peek, click to pin.",
   "scripts": {
-    "test": "node test.js && node dom-test.js && node cm-test.js"
+    "test": "node test.js && node dom-test.js && node cm-test.js && node settings-test.js"
   },
   "devDependencies": {
     "@codemirror/state": "^6.5.2",

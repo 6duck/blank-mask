@@ -15,6 +15,23 @@ try { cmView = require('@codemirror/view'); cmState = require('@codemirror/state
 
 const PluginBase = (obsidian && obsidian.Plugin) || class {};
 
+/** 跟随 Obsidian 界面语言：中文界面出中文，其它一律英文 */
+function uiLang() {
+  try {
+    const ls = window.localStorage.getItem('language');
+    if (ls) return String(ls).toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  } catch (e) { /* 忽略 */ }
+  try {
+    if (obsidian && obsidian.moment && typeof obsidian.moment.locale === 'function') {
+      return String(obsidian.moment.locale() || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    }
+  } catch (e) { /* 忽略 */ }
+  return 'en';
+}
+
+/** 界面文案：中文界面用前者，其余用后者 */
+const tr = (zh, en) => (uiLang() === 'zh' ? zh : en);
+
 const LONG_MASK_CHARS = 24;
 /** 按住方向键连跳的最小间隔（毫秒）：太快会一眼飞过好几段 */
 const NAV_REPEAT_MS = 130;
@@ -47,12 +64,12 @@ const DEFAULT_HOTKEYS = {
 };
 
 const STYLES = [
-  { id: 'solid', label: '纯色块（默认）' },
-  { id: 'soft', label: '浅底 + 细边' },
-  { id: 'dotted', label: '斜纹' },
-  { id: 'skeleton', label: '骨架条' },
-  { id: 'glow', label: '柔光块（边缘羽化）' },
-  { id: 'outline', label: '只描边' },
+  { id: 'solid', label: '纯色块（默认）', labelEn: 'Solid (default)' },
+  { id: 'soft', label: '浅底 + 细边', labelEn: 'Soft + thin border' },
+  { id: 'dotted', label: '斜纹', labelEn: 'Striped' },
+  { id: 'skeleton', label: '骨架条', labelEn: 'Skeleton bars' },
+  { id: 'glow', label: '柔光块（边缘羽化）', labelEn: 'Glow (feathered)' },
+  { id: 'outline', label: '只描边', labelEn: 'Outline only' },
 ];
 const STYLE_IDS = STYLES.map((s) => s.id);
 
@@ -516,7 +533,7 @@ class BlankMaskPlugin extends PluginBase {
       const ext = buildEditorExtension(this);
       if (ext && this.registerEditorExtension) this.registerEditorExtension(ext);
     } catch (e) {
-      console.warn('Blank Mask: 实时预览扩展未加载，阅读模式仍可用', e);
+      console.warn('Blank Mask: live-preview extension not loaded; Reading view still works', e);
     }
 
     // 阅读模式点正文空白处 -> 解除当前段边框，回到纯阅读
@@ -540,32 +557,32 @@ class BlankMaskPlugin extends PluginBase {
         { capture: true }
       );
     } catch (e) {
-      console.warn('Blank Mask: 快捷键监听未挂上', e);
+      console.warn('Blank Mask: key listener not attached', e);
     }
 
-    this.addCommand({ id: 'next-mask', name: '跳到下一个遮黑段', callback: () => this.jumpMask(1) });
-    this.addCommand({ id: 'prev-mask', name: '跳到上一个遮黑段', callback: () => this.jumpMask(-1) });
-    this.addCommand({ id: 'toggle-current-mask', name: '开合当前遮黑段', callback: () => this.toggleCurrent() });
+    this.addCommand({ id: 'next-mask', name: tr('跳到下一个遮黑段', 'Jump to next blank'), callback: () => this.jumpMask(1) });
+    this.addCommand({ id: 'prev-mask', name: tr('跳到上一个遮黑段', 'Jump to previous blank'), callback: () => this.jumpMask(-1) });
+    this.addCommand({ id: 'toggle-current-mask', name: tr('开合当前遮黑段', 'Toggle current blank'), callback: () => this.toggleCurrent() });
     for (let n = 1; n <= MAX_LEVELS; n++) {
-      this.addCommand({ id: 'tag-mask-' + n, name: '给当前段打标记 ' + n, callback: () => this.applyTag(n) });
+      this.addCommand({ id: 'tag-mask-' + n, name: tr('给当前段打标记 ', 'Tag current blank with colour ') + n, callback: () => this.applyTag(n) });
     }
-    this.addCommand({ id: 'clear-mask-tag', name: '清除当前段标记', callback: () => this.applyTag(0) });
-    this.addCommand({ id: 'toggle-reveal-all', name: '掀开 / 遮住全部', callback: () => this.toggleRevealAll() });
-    this.addCommand({ id: 'clear-fixed', name: '收起全部固定显形', callback: () => this.clearFixed() });
-    this.addCommand({ id: 'exit-keyboard-flow', name: '退出键盘流（清掉当前段边框）', callback: () => this.clearActive(false) });
-    this.addCommand({ id: 'wrap-selection', name: '把选中文本设为遮黑', editorCallback: (e) => this.wrapSelection(e) });
-    this.addCommand({ id: 'unwrap-selection', name: '把选中文本取消遮黑', editorCallback: (e) => this.unwrapSelection(e) });
+    this.addCommand({ id: 'clear-mask-tag', name: tr('清除当前段标记', 'Clear colour of current blank'), callback: () => this.applyTag(0) });
+    this.addCommand({ id: 'toggle-reveal-all', name: tr('掀开 / 遮住全部', 'Reveal all / cover all'), callback: () => this.toggleRevealAll() });
+    this.addCommand({ id: 'clear-fixed', name: tr('收起全部固定显形', 'Cover all pinned blanks'), callback: () => this.clearFixed() });
+    this.addCommand({ id: 'exit-keyboard-flow', name: tr('退出键盘流（清掉当前段边框）', 'Leave keyboard mode'), callback: () => this.clearActive(false) });
+    this.addCommand({ id: 'wrap-selection', name: tr('把选中文本设为遮黑', 'Wrap selection in blank markers'), editorCallback: (e) => this.wrapSelection(e) });
+    this.addCommand({ id: 'unwrap-selection', name: tr('把选中文本取消遮黑', 'Remove blank markers from selection'), editorCallback: (e) => this.unwrapSelection(e) });
 
-    this.addCommand({ id: 'unpin-note', name: '本篇笔记：取消全部钉住（恢复全遮）', callback: () => this.unpinCurrentNote() });
-    this.addCommand({ id: 'clear-tags-note', name: '本篇笔记：清除全部颜色标记', callback: () => this.clearTagsCurrentNote() });
-    this.addCommand({ id: 'reset-note', name: '本篇笔记：钉住和颜色全清', callback: () => this.resetCurrentNote() });
-    this.addCommand({ id: 'strip-masks-note', name: '本篇笔记：清除全部 @@（还原文档）', callback: () => this.stripMasksCurrentNote() });
+    this.addCommand({ id: 'unpin-note', name: tr('本篇笔记：取消全部钉住（恢复全遮）', 'This note: cover all pinned blanks'), callback: () => this.unpinCurrentNote() });
+    this.addCommand({ id: 'clear-tags-note', name: tr('本篇笔记：清除全部颜色标记', 'This note: clear all colour tags'), callback: () => this.clearTagsCurrentNote() });
+    this.addCommand({ id: 'reset-note', name: tr('本篇笔记：钉住和颜色全清', 'This note: clear pins and colour tags'), callback: () => this.resetCurrentNote() });
+    this.addCommand({ id: 'strip-masks-note', name: tr('本篇笔记：清除全部 @@（还原文档）', 'This note: remove every @@ marker'), callback: () => this.stripMasksCurrentNote() });
 
-    this.addRibbonIcon('eye-off', 'Blank Mask：掀开 / 遮住全部', () => this.toggleRevealAll());
+    this.addRibbonIcon('eye-off', tr('Blank Mask：掀开 / 遮住全部', 'Blank Mask: reveal all / cover all'), () => this.toggleRevealAll());
 
     // 旧默认键一次性升级到新的 Ctrl+方向键，避免老配置把新默认盖住
     if (migratedHotkeys) {
-      try { await this.saveData(this.settings); } catch (e) { console.warn('Blank Mask: 快捷键迁移未保存', e); }
+      try { await this.saveData(this.settings); } catch (e) { console.warn('Blank Mask: hotkey migration not saved', e); }
     }
   }
 
@@ -663,7 +680,7 @@ class BlankMaskPlugin extends PluginBase {
     const key = this.tagKey(path, value);
     if (on) this.settings.fixed[key] = 1;
     else delete this.settings.fixed[key];
-    try { await this.saveData(this.settings); } catch (e) { console.warn('Blank Mask: 钉住状态保存失败', e); }
+    try { await this.saveData(this.settings); } catch (e) { console.warn('Blank Mask: could not save pinned state', e); }
   }
 
   tagKey(path, value) {
@@ -947,7 +964,7 @@ class BlankMaskPlugin extends PluginBase {
   /** 某个动作当前绑的主键文案，用于提示语 */
   hotkeyLabel(action) {
     const keys = hotkeysFor(this.settings.hotkeys, action);
-    return keys.length ? keys[0] : '未设置';
+    return keys.length ? keys[0] : tr('未设置', 'not set');
   }
 
   /** 有没有"当前段"（发亮的虚线框） */
@@ -1039,7 +1056,7 @@ class BlankMaskPlugin extends PluginBase {
     if (cm && this._fixedEffect) {
       cm.dispatch({ effects: this._fixedEffect.of(idx) });
     } else if (obsidian && obsidian.Notice) {
-      new obsidian.Notice('这个视图拿不到编辑器实例，请切到阅读模式，或在实时预览里直接点一下遮黑块');
+      new obsidian.Notice(tr('这个视图拿不到编辑器实例，请切到阅读模式，或在实时预览里直接点一下遮黑块', 'No editor instance in this view — switch to Reading view, or click a blank in Live Preview'));
     }
   }
 
@@ -1051,7 +1068,7 @@ class BlankMaskPlugin extends PluginBase {
     }
     if (!cur) {
       if (obsidian && obsidian.Notice) {
-        new obsidian.Notice('先把光标/指针放到某个遮黑段上（' + this.hotkeyLabel('next') + ' 可跳段）');
+        new obsidian.Notice(tr('先把光标/指针放到某个遮黑段上（' + this.hotkeyLabel('next') + ' 可跳段）', 'Put the pointer on a blank first (' + this.hotkeyLabel('next') + ' jumps between blanks)'));
       }
       return;
     }
@@ -1078,13 +1095,13 @@ class BlankMaskPlugin extends PluginBase {
     }
     if (obsidian && obsidian.Notice) {
       const brief = String(cur.value || '').slice(0, 14) + (String(cur.value || '').length > 14 ? '…' : '');
-      new obsidian.Notice((level ? '已标记为第 ' + level + ' 级：' : '已清除标记：') + brief);
+      new obsidian.Notice(level ? tr('已标记为第 ' + level + ' 级：' + brief, 'Level ' + level + ': ' + brief) : tr('已清除标记：' + brief, 'Colour cleared: ' + brief));
     }
   }
 
   toggleRevealAll() {
     const on = document.body.classList.toggle('blank-mask-reveal-all');
-    if (obsidian && obsidian.Notice) new obsidian.Notice(on ? '已掀开全部遮黑（再点收回）' : '已恢复遮盖');
+    if (obsidian && obsidian.Notice) new obsidian.Notice(on ? tr('已掀开全部遮黑（再点收回）', 'All blanks revealed (click again to cover)') : tr('已恢复遮盖', 'Blanks covered again'));
   }
 
   clearFixed() {
@@ -1104,7 +1121,7 @@ class BlankMaskPlugin extends PluginBase {
     }
     this.clearFixedFor(this.currentPath());
     this.saveData(this.settings).catch(() => {});
-    this.notice('已收起全部固定显形');
+    this.notice(tr('已收起全部固定显形', 'All pinned blanks covered'));
   }
 
   notice(msg) {
@@ -1137,7 +1154,7 @@ class BlankMaskPlugin extends PluginBase {
       if (this.settings.fixed[k] != null) { delete this.settings.fixed[k]; hit = true; }
     }
     if (hit) {
-      try { await this.saveData(this.settings); } catch (e) { console.warn('Blank Mask: 保存失败', e); }
+      try { await this.saveData(this.settings); } catch (e) { console.warn('Blank Mask: save failed', e); }
     }
   }
 
@@ -1182,18 +1199,18 @@ class BlankMaskPlugin extends PluginBase {
   /** 选中文字 -> 加遮黑（与旧遮黑重叠时先拆旧的，再包新的）。只在编辑模式下改文件 */
   async wrapSelection(ed) {
     ed = ed === undefined ? this.activeEditorOrNull() : ed;
-    if (!ed) { this.notice('加遮黑只在编辑模式（实时预览 / 源码）下可用'); return; }
+    if (!ed) { this.notice(tr('加遮黑只在编辑模式（实时预览 / 源码）下可用', 'Adding masks works in editor views only (Live Preview / Source)')); return; }
     try {
       const [open, close] = this.delims();
       const target = this.editTarget(ed);
-      if (!target) { this.notice('拿不到编辑器内容，请切到编辑模式再试'); return; }
+      if (!target) { this.notice(tr('拿不到编辑器内容，请切到编辑模式再试', 'Could not read the editor — switch to an editor view and try again')); return; }
       const plan = planWrap(target.text, target.from, target.to, open, close);
-      if (!plan) { this.notice('先在编辑模式里选中要遮黑的文字'); return; }
+      if (!plan) { this.notice(tr('先在编辑模式里选中要遮黑的文字', 'Select the text to mask in an editor first')); return; }
       this.applyPlan(target, plan, this.currentPath());
-      this.notice('已加遮黑：' + this.brief([plan.wrapped]));
+      this.notice(tr('已加遮黑：', 'Masked: ') + this.brief([plan.wrapped]));
     } catch (e) {
-      console.error('Blank Mask: 加遮黑失败', e);
-      this.notice('加遮黑失败：' + (e && e.message ? e.message : e));
+      console.error('Blank Mask: masking failed', e);
+      this.notice(tr('加遮黑失败：', 'Could not mask: ') + (e && e.message ? e.message : e));
     }
   }
 
@@ -1211,23 +1228,23 @@ class BlankMaskPlugin extends PluginBase {
   /** 鼠标悬停的那段 -> 拆掉遮黑（不看光标）。只在编辑模式下改文件 */
   async unwrapSelection(ed) {
     ed = ed === undefined ? this.activeEditorOrNull() : ed;
-    if (!ed) { this.notice('取消遮黑只在编辑模式（实时预览 / 源码）下可用'); return; }
+    if (!ed) { this.notice(tr('取消遮黑只在编辑模式（实时预览 / 源码）下可用', 'Removing masks works in editor views only (Live Preview / Source)')); return; }
     try {
       const [open, close] = this.delims();
       const target = this.editTarget(ed);
-      if (!target) { this.notice('拿不到编辑器内容，请切到编辑模式再试'); return; }
+      if (!target) { this.notice(tr('拿不到编辑器内容，请切到编辑模式再试', 'Could not read the editor — switch to an editor view and try again')); return; }
 
       const hovered = this.maskAtPointer(target.cm);
       let plan = null;
       if (hovered) plan = planUnwrap(target.text, hovered.start, hovered.end, open, close);
       if (!plan) plan = planUnwrap(target.text, target.from, target.to, open, close);   // 没悬停在段上时才看选区
-      if (!plan) { this.notice('把鼠标移到要取消的那段遮黑上再按（或选中它）'); return; }
+      if (!plan) { this.notice(tr('把鼠标移到要取消的那段遮黑上再按（或选中它）', 'Hover the blank you want to unmask, then press again (or select it)')); return; }
 
       this.applyPlan(target, plan, this.currentPath());
-      this.notice('已取消遮黑：' + this.brief(plan.cleared));
+      this.notice(tr('已取消遮黑：', 'Unmasked: ') + this.brief(plan.cleared));
     } catch (e) {
-      console.error('Blank Mask: 取消遮黑失败', e);
-      this.notice('取消遮黑失败：' + (e && e.message ? e.message : e));
+      console.error('Blank Mask: unmasking failed', e);
+      this.notice(tr('取消遮黑失败：', 'Could not unmask: ') + (e && e.message ? e.message : e));
     }
   }
 
@@ -1236,7 +1253,7 @@ class BlankMaskPlugin extends PluginBase {
     const v = (values || []).map((x) => String(x).trim());
     if (!v.length) return '';
     if (v.length === 1) return v[0].length > 14 ? v[0].slice(0, 14) + '…' : v[0];
-    return v.length + ' 处';
+    return tr(v.length + ' 处', v.length + (v.length === 1 ? ' blank' : ' blanks'));
   }
 
   // ---------- 整篇：清除 / 恢复 ----------
@@ -1265,7 +1282,7 @@ class BlankMaskPlugin extends PluginBase {
     }
     this.clearFixedFor(path);
     this.saveData(this.settings).catch(() => {});
-    this.notice(n ? '已取消本篇 ' + n + ' 段钉住，恢复全遮' : '本篇没有钉住的段');
+    this.notice(n ? tr('已取消本篇 ' + n + ' 段钉住，恢复全遮', 'Cleared ' + n + ' pin(s) in this note') : tr('本篇没有钉住的段', 'No pinned blanks in this note'));
   }
 
   clearTagsCurrentNote() {
@@ -1281,7 +1298,7 @@ class BlankMaskPlugin extends PluginBase {
     const cm = this._lastView;
     if (cm && this._bumpEffect) { try { cm.dispatch({ effects: this._bumpEffect.of(null) }); } catch (e) { /* 忽略 */ } }
     this.saveData(this.settings).catch(() => {});
-    this.notice(n ? '已清除本篇 ' + n + ' 处颜色标记' : '本篇没有颜色标记');
+    this.notice(n ? tr('已清除本篇 ' + n + ' 处颜色标记', 'Cleared ' + n + ' colour tag(s) in this note') : tr('本篇没有颜色标记', 'No colour tags in this note'));
   }
 
   resetCurrentNote() {
@@ -1292,13 +1309,13 @@ class BlankMaskPlugin extends PluginBase {
   /** 把本篇所有 @@ 去掉，还原成普通文档（编辑模式，Ctrl+Z 可撤销） */
   stripMasksCurrentNote() {
     const ed = this.activeEditorOrNull();
-    if (!ed) { this.notice('清除全部 @@ 只在编辑模式下可用（阅读模式不改文件）'); return; }
+    if (!ed) { this.notice(tr('清除全部 @@ 只在编辑模式下可用（阅读模式不改文件）', 'Removing every @@ works in editor views only (Reading view never edits the file)')); return; }
     try {
       const [open, close] = this.delims();
       const target = this.editTarget(ed);
-      if (!target) { this.notice('拿不到编辑器内容，请切到编辑模式再试'); return; }
+      if (!target) { this.notice(tr('拿不到编辑器内容，请切到编辑模式再试', 'Could not read the editor — switch to an editor view and try again')); return; }
       const res = stripMasks(target.text, open, close);
-      if (!res.count) { this.notice('这篇没有遮黑标记'); return; }
+      if (!res.count) { this.notice(tr('这篇没有遮黑标记', 'No masks in this note')); return; }
 
       if (target.cm) {
         target.cm.dispatch({ changes: res.changes });
@@ -1310,10 +1327,10 @@ class BlankMaskPlugin extends PluginBase {
         }
       }
       this.forgetMasks(this.currentPath(), res.values);
-      this.notice('已清除 ' + res.count + ' 处遮黑，Ctrl+Z 可撤销');
+      this.notice(tr('已清除 ' + res.count + ' 处遮黑，Ctrl+Z 可撤销', 'Removed ' + res.count + ' mask(s) — Ctrl+Z to undo'));
     } catch (e) {
-      console.error('Blank Mask: 清除全部 @@ 失败', e);
-      this.notice('清除失败：' + (e && e.message ? e.message : e));
+      console.error('Blank Mask: removing masks failed', e);
+      this.notice(tr('清除失败：', 'Failed: ') + (e && e.message ? e.message : e));
     }
   }
 
@@ -1432,13 +1449,13 @@ function makeHotkeyRecorder(S, containerEl, label, desc, plugin, key) {
       const arr = plugin.settings.hotkeys[key] || [];
       return (arr[idx] || '').trim();
     };
-    const ph = idx === 0 ? '主键：点这里再按键' : '备用键（可留空）';
+    const ph = idx === 0 ? tr('主键：点这里再按键', 'Primary: click, then press') : tr('备用键（可留空）', 'Backup (optional)');
     t.setPlaceholder(ph);
     t.setValue(cur());
     t.inputEl.readOnly = true;
     t.inputEl.addEventListener('focus', () => {
       t.inputEl.value = '';
-      t.inputEl.placeholder = '按下组合键…（Esc 清空）';
+      t.inputEl.placeholder = tr('按下组合键…（Esc 清空）', 'Press a key combo… (Esc clears)');
     });
     t.inputEl.addEventListener('blur', () => {
       t.inputEl.placeholder = ph;
@@ -1482,16 +1499,19 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
     const S = obsidian.Setting;
     const p = this.plugin;
 
-    // 顶部显示版本号：改了插件没生效时，一眼看出加载的是不是新版
     const ver = (p.manifest && p.manifest.version) || '?';
     containerEl.createEl('p', {
-      text: 'Blank Mask v' + ver + '　·　命令面板里搜「本篇」可以找到按笔记清除的三条命令',
+      text:
+        'Blank Mask v' + ver +
+        tr('　·　命令面板里搜「本篇」可以找到按笔记清除的四条命令',
+           '　·　search "This note" in the command palette for the per-note commands'),
       attr: { style: 'opacity:.7;font-size:12px;margin:0 0 6px' },
     });
 
     new S(containerEl)
-      .setName('启用')
-      .setDesc('关闭后不再渲染新的遮黑块（已渲染的保持原样）。')
+      .setName(tr('启用', 'Enable'))
+      .setDesc(tr('关闭后不再渲染新的遮黑块（已渲染的保持原样）。',
+                  'When off, new blanks stop being rendered (already rendered ones stay as they are).'))
       .addToggle((t) =>
         t.setValue(p.settings.enabled).onChange(async (v) => {
           p.settings.enabled = v;
@@ -1500,8 +1520,9 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
       );
 
     new S(containerEl)
-      .setName('点击固定显形')
-      .setDesc('开：点一下固定展开，可同时固定多段，再点立刻收回。关：只能用悬停临时查看。')
+      .setName(tr('点击固定显形', 'Click to pin'))
+      .setDesc(tr('开：点一下固定展开，可同时固定多段，再点立刻收回。关：只能用悬停临时查看。',
+                  'On: a click pins a blank open, several can stay open, click again to cover. Off: hovering is the only way to peek.'))
       .addToggle((t) =>
         t.setValue(p.settings.stickyOnClick).onChange(async (v) => {
           p.settings.stickyOnClick = v;
@@ -1510,8 +1531,9 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
       );
 
     new S(containerEl)
-      .setName('遮黑标记')
-      .setDesc('成对使用的标记，默认 @@。不要用 | 系列符号：Markdown 表格会把它当列分隔符。')
+      .setName(tr('遮黑标记', 'Mask marker'))
+      .setDesc(tr('成对使用的标记，默认 @@。不要用 | 系列符号：Markdown 表格会把它当列分隔符。',
+                  'The pair of characters wrapped around an answer, default @@. Avoid | — Markdown tables treat it as a column separator.'))
       .addText((t) =>
         t
           .setPlaceholder('@@')
@@ -1524,10 +1546,11 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
 
     // ---------- 样式 ----------
     new S(containerEl)
-      .setName('遮盖样式')
-      .setDesc('纯色块遮得最死；浅底、斜纹、骨架条更轻；柔光块边缘羽化；只描边几乎不占视觉。改完立刻生效。')
+      .setName(tr('遮盖样式', 'Cover style'))
+      .setDesc(tr('纯色块遮得最死；浅底、斜纹、骨架条更轻；柔光块边缘羽化；只描边几乎不占视觉。改完立刻生效。',
+                  'Solid hides the most; soft, striped and skeleton are lighter; glow feathers the edges; outline barely shows. Applies immediately.'))
       .addDropdown((d) => {
-        STYLES.forEach((st) => d.addOption(st.id, st.label));
+        STYLES.forEach((st) => d.addOption(st.id, tr(st.label, st.labelEn)));
         d.setValue(normalizeStyle(p.settings.maskStyle)).onChange(async (v) => {
           p.settings.maskStyle = normalizeStyle(v);
           await this.save();
@@ -1537,12 +1560,13 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
 
     // ---------- 颜色 ----------
     new S(containerEl)
-      .setName('遮黑块颜色')
-      .setDesc('「跟随正文文字色」＝深色主题出浅色块、浅色主题出深色块。')
+      .setName(tr('遮黑块颜色', 'Blank colour'))
+      .setDesc(tr('「跟随正文文字色」＝深色主题出浅色块、浅色主题出深色块。',
+                  'Follow text colour: light blocks on dark themes, dark blocks on light themes.'))
       .addDropdown((d) =>
         d
-          .addOption('theme', '跟随正文文字色')
-          .addOption('custom', '自定义颜色')
+          .addOption('theme', tr('跟随正文文字色', 'Follow text colour'))
+          .addOption('custom', tr('自定义颜色', 'Custom colour'))
           .setValue(p.settings.maskColorMode === 'custom' ? 'custom' : 'theme')
           .onChange(async (v) => {
             p.settings.maskColorMode = v;
@@ -1551,7 +1575,10 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
           })
       );
 
-    const picker = new S(containerEl).setName('自定义颜色').setDesc('仅在上一项选「自定义颜色」时生效。');
+    const picker = new S(containerEl)
+      .setName(tr('自定义颜色', 'Custom colour'))
+      .setDesc(tr('仅在上一项选「自定义颜色」时生效。',
+                  'Only used when the option above is set to Custom colour.'));
     const applyColor = async (value) => {
       p.settings.maskColor = value;
       p.settings.maskColorMode = 'custom';
@@ -1577,10 +1604,13 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
     // ---------- 标记级数 ----------
     const levels = normalizeLevels(p.settings.levels);
     new S(containerEl)
-      .setName('标记级数')
-      .setDesc('可用的颜色标记档数（1–6）。调小后多出来的标记不再显示，但数据保留。')
+      .setName(tr('标记级数', 'Colour levels'))
+      .setDesc(tr('可用的颜色标记档数（1–6）。调小后多出来的标记不再显示，但数据保留。',
+                  'How many colour levels to use (1–6). Lowering it hides the extra levels but keeps their data.'))
       .addDropdown((d) => {
-        for (let i = 1; i <= MAX_LEVELS; i++) d.addOption(String(i), String(i) + ' 级');
+        for (let i = 1; i <= MAX_LEVELS; i++) {
+          d.addOption(String(i), tr(String(i) + ' 级', String(i) + (i === 1 ? ' level' : ' levels')));
+        }
         d.setValue(String(levels.length)).onChange(async (v) => {
           const n = Number(v);
           const cur = normalizeLevels(p.settings.levels);
@@ -1595,8 +1625,8 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
     for (let i = 1; i <= levels.length; i++) {
       const idx = i - 1;
       const row = new S(containerEl)
-        .setName('第 ' + i + ' 级颜色')
-        .setDesc('快捷键：' + (hotkeysFor(p.settings.hotkeys, 'tag' + i).join(' / ') || '未设置'));
+        .setName(tr('第 ' + i + ' 级颜色', 'Level ' + i + ' colour'))
+        .setDesc(tr('快捷键：', 'Hotkey: ') + (hotkeysFor(p.settings.hotkeys, 'tag' + i).join(' / ') || tr('未设置', 'not set')));
       const setLevelColor = async (value) => {
         const cur = normalizeLevels(p.settings.levels);
         cur[idx] = { color: HEX_RE.test(String(value)) ? value : DEFAULT_LEVELS[idx].color };
@@ -1617,8 +1647,9 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
 
     // ---------- 统一宽度 ----------
     new S(containerEl)
-      .setName('统一遮黑宽度')
-      .setDesc('短答案的遮黑块统一成同样宽度，免得看长短猜答案。超过 ' + LONG_MASK_CHARS + ' 字的长段不参与。显形时会临时恢复自然宽度。')
+      .setName(tr('统一遮黑宽度', 'Uniform blank width'))
+      .setDesc(tr('短答案的遮黑块统一成同样宽度，免得看长短猜答案。超过 ' + LONG_MASK_CHARS + ' 字的长段不参与。显形时会临时恢复自然宽度。',
+                  'Give short blanks the same width so their length does not give the answer away. Blanks longer than ' + LONG_MASK_CHARS + ' characters keep their natural width, and revealing restores it temporarily.'))
       .addToggle((t) =>
         t.setValue(!!p.settings.uniformWidth).onChange(async (v) => {
           p.settings.uniformWidth = v;
@@ -1627,8 +1658,8 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
       );
 
     new S(containerEl)
-      .setName('统一宽度（em）')
-      .setDesc('默认 5，建议 3–12。')
+      .setName(tr('统一宽度（em）', 'Uniform width (em)'))
+      .setDesc(tr('默认 5，建议 3–12。', 'Default 5, 3–12 recommended.'))
       .addText((t) =>
         t.setValue(String(p.settings.uniformWidthEm || 5)).onChange(async (v) => {
           const n = Math.max(1, Math.min(20, Number(v) || 5));
@@ -1639,8 +1670,9 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
 
     // ---------- 打印 ----------
     new S(containerEl)
-      .setName('打印时保留遮黑')
-      .setDesc('关（默认）：导出 PDF / 打印时自动显形。开：打印保留黑条，适合印练习卷。')
+      .setName(tr('打印时保留遮黑', 'Keep blanks when printing'))
+      .setDesc(tr('关（默认）：导出 PDF / 打印时自动显形。开：打印保留黑条，适合印练习卷。',
+                  'Off (default): blanks reveal when exporting to PDF or printing. On: print solid blocks, useful for printed worksheets.'))
       .addToggle((t) =>
         t.setValue(!!p.settings.printKeepMasked).onChange(async (v) => {
           p.settings.printKeepMasked = v;
@@ -1649,22 +1681,33 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
       );
 
     // ---------- 快捷键 ----------
-    containerEl.createEl('h3', { text: '快捷键（点输入框后直接按组合键；右边是备用键，Esc 清空）' });
-    makeHotkeyRecorder(S, containerEl, '跳到下一个遮黑段', '默认 Ctrl+↓ / Ctrl+→', p, 'next');
-    makeHotkeyRecorder(S, containerEl, '跳到上一个遮黑段', '默认 Ctrl+↑ / Ctrl+←', p, 'prev');
-    makeHotkeyRecorder(S, containerEl, '开合当前遮黑段', '默认 Alt+Enter', p, 'toggle');
+    containerEl.createEl('h3', {
+      text: tr('快捷键（点输入框后直接按组合键；右边是备用键，Esc 清空）',
+               'Hotkeys (click a field and press the combo; the second field is a backup, Esc clears)'),
+    });
+    makeHotkeyRecorder(S, containerEl, tr('跳到下一个遮黑段', 'Jump to next blank'),
+      tr('默认 Alt+↓ / Alt+→', 'Default Alt+↓ / Alt+→'), p, 'next');
+    makeHotkeyRecorder(S, containerEl, tr('跳到上一个遮黑段', 'Jump to previous blank'),
+      tr('默认 Alt+↑ / Alt+←', 'Default Alt+↑ / Alt+←'), p, 'prev');
+    makeHotkeyRecorder(S, containerEl, tr('开合当前遮黑段', 'Toggle current blank'),
+      tr('默认 Alt+Enter', 'Default Alt+Enter'), p, 'toggle');
     for (let i = 1; i <= levels.length; i++) {
-      makeHotkeyRecorder(S, containerEl, '标记 ' + i + ' 级', '默认 Alt+' + i, p, 'tag' + i);
+      makeHotkeyRecorder(S, containerEl, tr('标记 ' + i + ' 级', 'Colour level ' + i),
+        tr('默认 Alt+' + i, 'Default Alt+' + i), p, 'tag' + i);
     }
-    makeHotkeyRecorder(S, containerEl, '清除标记', '默认 Alt+0', p, 'clear');
-    makeHotkeyRecorder(S, containerEl, '退出键盘流（清掉当前段边框）', '默认 Esc；再按一次收起所有钉住的段', p, 'blur');
-    makeHotkeyRecorder(S, containerEl, '把选中文字设为遮黑', '默认 Alt+W；与已有遮黑重叠时先拆旧的再包新的', p, 'wrap');
-    makeHotkeyRecorder(S, containerEl, '取消遮黑（选中 / 当前段）', '默认 Alt+Shift+W', p, 'unwrap');
+    makeHotkeyRecorder(S, containerEl, tr('清除标记', 'Clear colour'),
+      tr('默认 Alt+0', 'Default Alt+0'), p, 'clear');
+    makeHotkeyRecorder(S, containerEl, tr('退出键盘流（清掉当前段边框）', 'Leave keyboard mode'),
+      tr('默认 Esc；再按一次收起所有钉住的段', 'Default Esc; press again to cover all pinned blanks'), p, 'blur');
+    makeHotkeyRecorder(S, containerEl, tr('把选中文字设为遮黑', 'Wrap selection in blanks'),
+      tr('默认 Alt+W；与已有遮黑重叠时先拆旧的再包新的', 'Default Alt+W; overlapping masks are replaced'), p, 'wrap');
+    makeHotkeyRecorder(S, containerEl, tr('取消遮黑（鼠标悬停 / 选中）', 'Unmask (hover / selection)'),
+      tr('默认 Alt+Shift+W', 'Default Alt+Shift+W'), p, 'unwrap');
 
     new S(containerEl)
-      .setName('恢复默认快捷键')
+      .setName(tr('恢复默认快捷键', 'Reset hotkeys'))
       .addButton((b) =>
-        b.setButtonText('恢复').onClick(async () => {
+        b.setButtonText(tr('恢复', 'Reset')).onClick(async () => {
           p.settings.hotkeys = normalizeHotkeys({});
           await this.save();
           this.display();
@@ -1673,29 +1716,32 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
 
     // ---------- 预览 ----------
     const preview = containerEl.createDiv({ cls: 'blank-mask-color-preview' });
-    preview.setText('预览：');
+    preview.setText(tr('预览：', 'Preview: '));
     for (let i = 1; i <= levels.length; i++) {
       const d = preview.createSpan({ cls: 'blank-mask bm-tag-' + i });
-      d.setText('第' + i + '级');
+      d.setText(tr('第' + i + '级', 'L' + i));
       d.addEventListener('click', () => d.classList.toggle('is-revealed'));
       preview.appendText(' ');
     }
     const plain = preview.createSpan({ cls: 'blank-mask' });
-    plain.setText('无标记');
+    plain.setText(tr('无标记', 'no tag'));
     plain.addEventListener('click', () => plain.classList.toggle('is-revealed'));
 
     // ---------- 清除标记 ----------
     new S(containerEl)
-      .setName('清除全部颜色标记')
-      .setDesc('把本插件记录的所有段落标记清空（不能撤销）。')
+      .setName(tr('清除全部颜色标记', 'Clear all colour tags'))
+      .setDesc(tr('把本插件记录的所有段落标记清空（不能撤销）。',
+                  'Removes every colour tag this plugin remembers (cannot be undone).'))
       .addButton((b) =>
-        b.setButtonText('清除').onClick(async () => {
+        b.setButtonText(tr('清除', 'Clear')).onClick(async () => {
           p.settings.tags = {};
           await this.save();
           document.querySelectorAll('[class*="bm-tag-"]').forEach((el) => {
             for (let i = 1; i <= MAX_LEVELS; i++) el.classList.remove('bm-tag-' + i);
           });
-          if (obsidian && obsidian.Notice) new obsidian.Notice('已清除全部颜色标记');
+          if (obsidian && obsidian.Notice) {
+            new obsidian.Notice(tr('已清除全部颜色标记', 'All colour tags cleared'));
+          }
         })
       );
   }
@@ -1722,4 +1768,7 @@ module.exports.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
 module.exports.DEFAULT_LEVELS = DEFAULT_LEVELS;
 module.exports.LONG_MASK_CHARS = LONG_MASK_CHARS;
 module.exports.MAX_LEVELS = MAX_LEVELS;
+module.exports.uiLang = uiLang;
+module.exports.tr = tr;
 module.exports.buildEditorExtension = buildEditorExtension;
+module.exports.BlankMaskSettingTab = BlankMaskSettingTab;
