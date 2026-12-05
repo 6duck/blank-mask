@@ -4,25 +4,38 @@
    · 颜色标记 1–6 级，只改 --bm-fill 一个变量
    · 当前段虚线框，钉住后实线框
    判定单位 = 一段连续的遮黑文本（一个 span）
+
+   变量约定：样式之间的差异只改变量，不改属性本身，
+   所以 background-color / background-image / box-shadow 全文各只出现一次。
+     --bm-fill    该块的颜色：默认遮黑色，带标记时是标记色
+     --bm-render  实际画出来的底色
+     --bm-image   叠加的纹理
+     --bm-shadow  额外的阴影 / 细边
    ============================================================ */
 
 .blank-mask,
 .xg-blank {
-  /* 该块的基础颜色：默认取遮黑色，带标记时被标记色覆盖 */
   --bm-fill: var(--blank-mask-color, var(--text-normal, currentColor));
-  background-color: var(--bm-fill);
-  /* 必须 !important：正文 / 链接 / 表格的文字色来自主题，选择器常比这里更具体，
-     不加就压不住，遮黑会漏字 */
-  color: transparent !important;
+  --bm-render: var(--bm-fill);
+  --bm-image: none;
+  --bm-shadow: none;
+  background-color: var(--bm-render);
+  background-image: var(--bm-image);
+  box-shadow: var(--bm-shadow);
   border-radius: 3px;
   padding: 0 .18em;
-  /* 一行跨多行时，每行单独画底色和边框（多行长答案需要） */
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
   text-shadow: none;
   cursor: pointer;
   user-select: none;
   transition: background-color .12s ease, color .12s ease;
+}
+
+/* ---------- 隐藏文字 ----------
+   把类名写两遍，优先级提到 (0,2,0)，
+   压过主题里 .markdown-rendered p 这类 (0,1,1) 的正文色规则，不必强制覆盖 */
+.blank-mask.blank-mask,
+.xg-blank.xg-blank {
+  color: transparent;
 }
 
 /* ---------- 颜色标记：只换 --bm-fill，样式差异由下面的样式规则接管 ---------- */
@@ -33,42 +46,38 @@
 .blank-mask.bm-tag-5, .xg-blank.bm-tag-5 { --bm-fill: var(--bm-tag-5-color, #8a6bb0); }
 .blank-mask.bm-tag-6, .xg-blank.bm-tag-6 { --bm-fill: var(--bm-tag-6-color, #6b8f3f); }
 
-/* ---------- 样式 1：纯色块（默认，基类即此样式，无需额外规则） ---------- */
+/* ---------- 样式 1：纯色块（默认，变量即初始值，无需额外规则） ---------- */
 
 /* ---------- 样式 2：浅底 + 细边 ---------- */
 body.blank-mask-style-soft .blank-mask,
 body.blank-mask-style-soft .xg-blank {
-  background-color: var(--bm-fill);
-  box-shadow: inset 0 0 0 1px var(--bm-fill);
+  --bm-shadow: inset 0 0 0 1px var(--bm-fill);
 }
 
 /* ---------- 样式 3：斜纹 ---------- */
 body.blank-mask-style-dotted .blank-mask,
 body.blank-mask-style-dotted .xg-blank {
-  background-color: var(--bm-fill);
-  background-image: repeating-linear-gradient(45deg, var(--bm-fill) 0 3px, transparent 3px 8px);
+  --bm-image: repeating-linear-gradient(45deg, var(--bm-fill) 0 3px, transparent 3px 8px);
   border-radius: 2px;
 }
 
 /* ---------- 样式 4：骨架条 ---------- */
 body.blank-mask-style-skeleton .blank-mask,
 body.blank-mask-style-skeleton .xg-blank {
-  background-color: var(--bm-fill);
   border-radius: 5px;
 }
 
 /* ---------- 样式 5：柔光块（边缘羽化） ---------- */
 body.blank-mask-style-glow .blank-mask,
 body.blank-mask-style-glow .xg-blank {
-  background-color: var(--bm-fill);
-  box-shadow: 0 0 6px 2px var(--bm-fill);
+  --bm-shadow: 0 0 6px 2px var(--bm-fill);
 }
 
 /* ---------- 样式 6：只描边 ---------- */
 body.blank-mask-style-outline .blank-mask,
 body.blank-mask-style-outline .xg-blank {
-  background-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--bm-fill);
+  --bm-render: transparent;
+  --bm-shadow: inset 0 0 0 1px var(--bm-fill);
   border-radius: 2px;
 }
 
@@ -76,14 +85,14 @@ body.blank-mask-style-outline .xg-blank {
 @supports (background: color-mix(in srgb, red 50%, transparent)) {
   body.blank-mask-style-soft .blank-mask,
   body.blank-mask-style-soft .xg-blank {
-    background-color: color-mix(in srgb, var(--bm-fill) 34%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bm-fill) 78%, transparent);
+    --bm-render: color-mix(in srgb, var(--bm-fill) 34%, transparent);
+    --bm-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bm-fill) 78%, transparent);
   }
 
   body.blank-mask-style-dotted .blank-mask,
   body.blank-mask-style-dotted .xg-blank {
-    background-color: color-mix(in srgb, var(--bm-fill) 22%, transparent);
-    background-image: repeating-linear-gradient(
+    --bm-render: color-mix(in srgb, var(--bm-fill) 22%, transparent);
+    --bm-image: repeating-linear-gradient(
       45deg,
       color-mix(in srgb, var(--bm-fill) 85%, transparent) 0 3px,
       transparent 3px 8px
@@ -92,13 +101,13 @@ body.blank-mask-style-outline .xg-blank {
 
   body.blank-mask-style-skeleton .blank-mask,
   body.blank-mask-style-skeleton .xg-blank {
-    background-color: color-mix(in srgb, var(--bm-fill) 30%, transparent);
+    --bm-render: color-mix(in srgb, var(--bm-fill) 30%, transparent);
   }
 
   body.blank-mask-style-glow .blank-mask,
   body.blank-mask-style-glow .xg-blank {
-    background-color: color-mix(in srgb, var(--bm-fill) 74%, transparent);
-    box-shadow: 0 0 6px 2px color-mix(in srgb, var(--bm-fill) 38%, transparent);
+    --bm-render: color-mix(in srgb, var(--bm-fill) 74%, transparent);
+    --bm-shadow: 0 0 6px 2px color-mix(in srgb, var(--bm-fill) 38%, transparent);
   }
 }
 
@@ -117,11 +126,10 @@ body .blank-mask:focus-visible,
 body .xg-blank:focus-visible,
 body.blank-mask-reveal-all .blank-mask,
 body.blank-mask-reveal-all .xg-blank {
-  background-color: var(--background-modifier-hover, rgba(128, 128, 128, .22));
-  background-image: none;
-  box-shadow: none;
-  /* 覆盖基础的 color: transparent !important，只能同样用 !important */
-  color: var(--text-normal) !important;
+  --bm-render: var(--background-modifier-hover, rgba(128, 128, 128, .22));
+  --bm-image: none;
+  --bm-shadow: none;
+  color: var(--text-normal);
   text-shadow: none;
   user-select: text;
 }
@@ -173,23 +181,24 @@ body.blank-mask-reveal-all.blank-mask-uniform .xg-blank {
 
 /* ---------- 打印 ---------- */
 @media print {
-  /* 不保留遮黑：打印时露出文字（必须 !important，要压过基础的 color: transparent） */
+  /* 不保留遮黑：打印时露出文字 */
   body:not(.blank-mask-print-keep) .blank-mask,
   body:not(.blank-mask-print-keep) .xg-blank {
-    background: transparent;
-    color: var(--text-normal) !important;
+    --bm-render: transparent;
+    --bm-image: none;
+    --bm-shadow: none;
+    color: var(--text-normal);
     text-shadow: none;
-    box-shadow: none;
     outline: none;
   }
   /* 保留遮黑时一律印成实心色块，别印半透明/斜纹，纸上分不清 */
   body.blank-mask-print-keep .blank-mask,
   body.blank-mask-print-keep .xg-blank {
-    background-color: var(--bm-fill);
-    background-image: none;
-    color: transparent !important;
+    --bm-render: var(--bm-fill);
+    --bm-image: none;
+    --bm-shadow: none;
+    color: transparent;
     text-shadow: none;
-    box-shadow: none;
     outline: none;
   }
 }
