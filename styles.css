@@ -1,6 +1,6 @@
 /* ============================================================
-   Blank Mask — 遮黑背诵  v1.11.1
-   · 6 种遮盖样式（solid / soft / dotted / skeleton / blur / outline）
+   Blank Mask — 遮黑背诵
+   · 6 种遮盖样式（solid / soft / dotted / skeleton / glow / outline）
    · 颜色标记 1–6 级，只改 --bm-fill 一个变量
    · 当前段虚线框，钉住后实线框
    判定单位 = 一段连续的遮黑文本（一个 span）
@@ -11,9 +11,12 @@
   /* 该块的基础颜色：默认取遮黑色，带标记时被标记色覆盖 */
   --bm-fill: var(--blank-mask-color, var(--text-normal, currentColor));
   background-color: var(--bm-fill);
+  /* 必须 !important：正文 / 链接 / 表格的文字色来自主题，选择器常比这里更具体，
+     不加就压不住，遮黑会漏字 */
   color: transparent !important;
   border-radius: 3px;
   padding: 0 .18em;
+  /* 一行跨多行时，每行单独画底色和边框（多行长答案需要） */
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   text-shadow: none;
@@ -36,22 +39,14 @@
 body.blank-mask-style-soft .blank-mask,
 body.blank-mask-style-soft .xg-blank {
   background-color: var(--bm-fill);
-  background-color: color-mix(in srgb, var(--bm-fill) 34%, transparent);
   box-shadow: inset 0 0 0 1px var(--bm-fill);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bm-fill) 78%, transparent);
 }
 
 /* ---------- 样式 3：斜纹 ---------- */
 body.blank-mask-style-dotted .blank-mask,
 body.blank-mask-style-dotted .xg-blank {
   background-color: var(--bm-fill);
-  background-color: color-mix(in srgb, var(--bm-fill) 22%, transparent);
   background-image: repeating-linear-gradient(45deg, var(--bm-fill) 0 3px, transparent 3px 8px);
-  background-image: repeating-linear-gradient(
-    45deg,
-    color-mix(in srgb, var(--bm-fill) 85%, transparent) 0 3px,
-    transparent 3px 8px
-  );
   border-radius: 2px;
 }
 
@@ -59,7 +54,6 @@ body.blank-mask-style-dotted .xg-blank {
 body.blank-mask-style-skeleton .blank-mask,
 body.blank-mask-style-skeleton .xg-blank {
   background-color: var(--bm-fill);
-  background-color: color-mix(in srgb, var(--bm-fill) 30%, transparent);
   border-radius: 5px;
 }
 
@@ -67,8 +61,7 @@ body.blank-mask-style-skeleton .xg-blank {
 body.blank-mask-style-glow .blank-mask,
 body.blank-mask-style-glow .xg-blank {
   background-color: var(--bm-fill);
-  background-color: color-mix(in srgb, var(--bm-fill) 74%, transparent);
-  box-shadow: 0 0 6px 2px color-mix(in srgb, var(--bm-fill) 38%, transparent);
+  box-shadow: 0 0 6px 2px var(--bm-fill);
 }
 
 /* ---------- 样式 6：只描边 ---------- */
@@ -79,25 +72,57 @@ body.blank-mask-style-outline .xg-blank {
   border-radius: 2px;
 }
 
-/* ---------- 显形：任何样式都要能干净露出文字 ---------- */
+/* ---------- 半透明版本：不支持 color-mix 的旧版本退回上面的实色 ---------- */
+@supports (background: color-mix(in srgb, red 50%, transparent)) {
+  body.blank-mask-style-soft .blank-mask,
+  body.blank-mask-style-soft .xg-blank {
+    background-color: color-mix(in srgb, var(--bm-fill) 34%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bm-fill) 78%, transparent);
+  }
+
+  body.blank-mask-style-dotted .blank-mask,
+  body.blank-mask-style-dotted .xg-blank {
+    background-color: color-mix(in srgb, var(--bm-fill) 22%, transparent);
+    background-image: repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--bm-fill) 85%, transparent) 0 3px,
+      transparent 3px 8px
+    );
+  }
+
+  body.blank-mask-style-skeleton .blank-mask,
+  body.blank-mask-style-skeleton .xg-blank {
+    background-color: color-mix(in srgb, var(--bm-fill) 30%, transparent);
+  }
+
+  body.blank-mask-style-glow .blank-mask,
+  body.blank-mask-style-glow .xg-blank {
+    background-color: color-mix(in srgb, var(--bm-fill) 74%, transparent);
+    box-shadow: 0 0 6px 2px color-mix(in srgb, var(--bm-fill) 38%, transparent);
+  }
+}
+
+/* ---------- 显形：任何样式都要能干净露出文字 ----------
+   这一组排在样式规则之后；选择器带 body 前缀，与样式规则同级时靠顺序胜出 */
 .blank-mask:hover:not(.hover-muted),
 .blank-mask:active:not(.hover-muted),
 .xg-blank:hover:not(.hover-muted),
 .xg-blank:active:not(.hover-muted),
-.blank-mask:focus-visible,
-.xg-blank:focus-visible,
 /* 键盘流选中的当前段：不依赖 focus-visible 的启发式，直接显形 */
-.blank-mask.is-active,
-.xg-blank.is-active,
-.blank-mask.is-revealed,
-.xg-blank.is-revealed,
+body .blank-mask.is-active,
+body .xg-blank.is-active,
+body .blank-mask.is-revealed,
+body .xg-blank.is-revealed,
+body .blank-mask:focus-visible,
+body .xg-blank:focus-visible,
 body.blank-mask-reveal-all .blank-mask,
 body.blank-mask-reveal-all .xg-blank {
-  background-color: var(--background-modifier-hover, rgba(128, 128, 128, .22)) !important;
-  background-image: none !important;
-  box-shadow: none !important;
+  background-color: var(--background-modifier-hover, rgba(128, 128, 128, .22));
+  background-image: none;
+  box-shadow: none;
+  /* 覆盖基础的 color: transparent !important，只能同样用 !important */
   color: var(--text-normal) !important;
-  text-shadow: none !important;
+  text-shadow: none;
   user-select: text;
 }
 
@@ -148,23 +173,23 @@ body.blank-mask-reveal-all.blank-mask-uniform .xg-blank {
 
 /* ---------- 打印 ---------- */
 @media print {
+  /* 不保留遮黑：打印时露出文字（必须 !important，要压过基础的 color: transparent） */
   body:not(.blank-mask-print-keep) .blank-mask,
   body:not(.blank-mask-print-keep) .xg-blank {
-    background: transparent !important;
-    background-image: none !important;
+    background: transparent;
     color: var(--text-normal) !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
-    outline: none !important;
+    text-shadow: none;
+    box-shadow: none;
+    outline: none;
   }
-  /* 保留遮黑时，一律印成实心色块，别印半透明/斜纹，纸上分不清 */
+  /* 保留遮黑时一律印成实心色块，别印半透明/斜纹，纸上分不清 */
   body.blank-mask-print-keep .blank-mask,
   body.blank-mask-print-keep .xg-blank {
-    background-color: var(--bm-fill) !important;
-    background-image: none !important;
+    background-color: var(--bm-fill);
+    background-image: none;
     color: transparent !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
-    outline: none !important;
+    text-shadow: none;
+    box-shadow: none;
+    outline: none;
   }
 }
