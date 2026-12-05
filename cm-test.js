@@ -10,6 +10,7 @@ if (!global.ResizeObserver) global.ResizeObserver = class { observe() {} unobser
 W.Range.prototype.getClientRects = () => [];
 W.Range.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 });
 global.window = W; global.document = W.document; global.navigator = W.navigator;
+global.activeDocument = W.document;   // 插件里用 activeDocument
 
 const viewMod = require('@codemirror/view');
 const stateMod = require('@codemirror/state');

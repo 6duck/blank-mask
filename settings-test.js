@@ -5,6 +5,7 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBe
 const W = dom.window;
 global.window = W;
 global.document = W.document;
+global.activeDocument = W.document;   // 插件里用 activeDocument
 global.navigator = W.navigator;
 
 let pass = 0, fail = 0;

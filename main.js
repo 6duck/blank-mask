@@ -8,26 +8,26 @@
  */
 
 let obsidian = null;
-try { obsidian = require('obsidian'); } catch (e) { obsidian = null; }
+try { obsidian = require('obsidian'); } catch { obsidian = null; }
 let cmView = null;
 let cmState = null;
-try { cmView = require('@codemirror/view'); cmState = require('@codemirror/state'); } catch (e) { cmView = null; cmState = null; }
+try { cmView = require('@codemirror/view'); cmState = require('@codemirror/state'); } catch { cmView = null; cmState = null; }
 
 const PluginBase = (obsidian && obsidian.Plugin) || class {};
 
 /** 跟随 Obsidian 界面语言：中文界面出中文，其它一律英文 */
-function uiLang() {
+const uiLang = function uiLang() {
   try {
     const ls = window.localStorage.getItem('language');
     if (ls) return String(ls).toLowerCase().startsWith('zh') ? 'zh' : 'en';
-  } catch (e) { /* 忽略 */ }
+  } catch { /* 忽略 */ }
   try {
     if (obsidian && obsidian.moment && typeof obsidian.moment.locale === 'function') {
       return String(obsidian.moment.locale() || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
     }
-  } catch (e) { /* 忽略 */ }
+  } catch { /* 忽略 */ }
   return 'en';
-}
+};
 
 /** 界面文案：中文界面用前者，其余用后者 */
 const tr = (zh, en) => (uiLang() === 'zh' ? zh : en);
@@ -74,9 +74,9 @@ const STYLES = [
 const STYLE_IDS = STYLES.map((s) => s.id);
 
 /** 非法/空的样式值一律退回纯色块 */
-function normalizeStyle(v) {
+const normalizeStyle = function normalizeStyle(v) {
   return STYLE_IDS.indexOf(v) >= 0 ? v : 'solid';
-}
+};
 
 const DEFAULT_SETTINGS = {
   syntax: '@@',
@@ -90,33 +90,33 @@ const DEFAULT_SETTINGS = {
   printKeepMasked: false,
   levels: DEFAULT_LEVELS.slice(0, 3),
   tags: {},
-  fixed: {},   // { "<路径>#<内容哈希>": 1 }　钉住的段，跟 notes 一起持久化
+  fixed: {},   // { "<路径>#<内容哈希>": 1 } 钉住的段，跟 notes 一起持久化
   hotkeys: DEFAULT_HOTKEYS,
 };
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-function escapeRe(s) {
+const escapeRe = function escapeRe(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+};
 
-function textHash(str) {
+const textHash = function textHash(str) {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
     h = (h * 0x01000193) >>> 0;
   }
   return h.toString(36);
-}
+};
 
-function resolveMaskColor(settings) {
+const resolveMaskColor = function resolveMaskColor(settings) {
   if (!settings || settings.maskColorMode !== 'custom') return null;
   const c = String(settings.maskColor || '').trim();
   return HEX_RE.test(c) ? c : null;
-}
+};
 
 /** 规范化标记级数配置：永远是 1..MAX_LEVELS 项，每项有合法颜色 */
-function normalizeLevels(levels) {
+const normalizeLevels = function normalizeLevels(levels) {
   const src = Array.isArray(levels) ? levels : [];
   const n = Math.max(1, Math.min(MAX_LEVELS, src.length || 3));
   const out = [];
@@ -125,9 +125,9 @@ function normalizeLevels(levels) {
     out.push({ color: c });
   }
   return out;
-}
+};
 
-function normalizeHotkeys(hk) {
+const normalizeHotkeys = function normalizeHotkeys(hk) {
   const out = {};
   for (const k of Object.keys(DEFAULT_HOTKEYS)) {
     const src = hk && Object.prototype.hasOwnProperty.call(hk, k) ? hk[k] : null;
@@ -139,7 +139,7 @@ function normalizeHotkeys(hk) {
     out[k] = arr.map((v) => (typeof v === 'string' ? v.trim() : ''));
   }
   return out;
-}
+};
 
 /** 历史默认键组；用户没改过就升级到当前默认 */
 const LEGACY_HOTKEYS = [
@@ -168,20 +168,20 @@ const same = (a, b) => {
   return a === b;
 };
 
-function isLegacyDefaults(hk) {
+const isLegacyDefaults = function isLegacyDefaults(hk) {
   if (!hk || typeof hk !== 'object') return false;
   return LEGACY_HOTKEYS.some((set) => Object.keys(set).every((k) => same(hk[k], set[k])));
-}
+};
 
 /** 某个动作绑定的所有组合键 */
-function hotkeysFor(hk, action) {
+const hotkeysFor = function hotkeysFor(hk, action) {
   const v = hk && hk[action];
   if (Array.isArray(v)) return v.filter(Boolean);
   return typeof v === 'string' && v ? [v] : [];
-}
+};
 
 /** 由键盘事件生成规范化的组合键字符串（用 code，跟键盘布局无关） */
-function comboFromEvent(e) {
+const comboFromEvent = function comboFromEvent(e) {
   const mods = [];
   if (e.ctrlKey) mods.push('Ctrl');
   if (e.altKey) mods.push('Alt');
@@ -198,9 +198,9 @@ function comboFromEvent(e) {
   if (key && key.length === 1) key = key.toUpperCase();
   mods.push(key);
   return mods.join('+');
-}
+};
 
-function findMasks(text, open, close) {
+const findMasks = function findMasks(text, open, close) {
   const out = [];
   if (!text || !open || !close) return out;
   const re = new RegExp(escapeRe(open) + '([^\\n]*?)' + escapeRe(close), 'g');
@@ -213,13 +213,13 @@ function findMasks(text, open, close) {
     out.push({ start, end, innerStart: start + open.length, innerEnd: end - close.length, value: inner });
   }
   return out;
-}
+};
 
 /**
  * 把 text[from,to) 变成一段遮黑；与已有遮黑重叠时，先抹掉旧的标记再包新的。
  * 返回 { start, end, insert, cleared }，由调用方一次性替换 text[start,end)。
  */
-function planWrap(text, from, to, open, close) {
+const planWrap = function planWrap(text, from, to, open, close) {
   if (!text || from == null || to == null) return null;
   let f = Math.min(from, to);
   let t = Math.max(from, to);
@@ -256,10 +256,10 @@ function planWrap(text, from, to, open, close) {
   const t2 = mapOff(t) - lo;
   const insert = inner.slice(0, f2) + open + inner.slice(f2, t2) + close + inner.slice(t2);
   return { start: lo, end: hi, insert, wrapped: inner.slice(f2, t2), cleared: hits.map((r) => r.value) };
-}
+};
 
 /** 把选区（或光标所在）的遮黑拆掉 */
-function planUnwrap(text, from, to, open, close) {
+const planUnwrap = function planUnwrap(text, from, to, open, close) {
   const ranges = findMasks(text, open, close);
   const f = Math.min(from, to);
   const t = Math.max(from, to);
@@ -279,10 +279,10 @@ function planUnwrap(text, from, to, open, close) {
   }
   inner += text.slice(cur, hi);
   return { start: lo, end: hi, insert: inner, cleared: hits.map((r) => r.value) };
-}
+};
 
 /** 全文去遮黑：返回要删掉的区间（只删标记本身） */
-function stripMasks(text, open, close) {
+const stripMasks = function stripMasks(text, open, close) {
   const ranges = findMasks(text, open, close);
   const dels = [];
   for (const r of ranges) {
@@ -290,9 +290,9 @@ function stripMasks(text, open, close) {
     dels.push({ from: r.innerEnd, to: r.end, insert: '' });
   }
   return { changes: dels.sort((a, b) => a.from - b.from), count: ranges.length, values: ranges.map((r) => r.value) };
-}
+};
 
-function splitSegments(text, open, close) {
+const splitSegments = function splitSegments(text, open, close) {
   const out = [];
   if (!text) return out;
   if (!open || !close) { out.push({ type: 'text', value: text }); return out; }
@@ -305,9 +305,9 @@ function splitSegments(text, open, close) {
   if (!out.length) { out.push({ type: 'text', value: text }); return out; }
   if (last < text.length) out.push({ type: 'text', value: text.slice(last) });
   return out;
-}
+};
 
-function buildEditorExtension(plugin) {
+const buildEditorExtension = function buildEditorExtension(plugin) {
   if (!cmView || !cmState) return null;
   const { Decoration, ViewPlugin, EditorView } = cmView;
   const { RangeSetBuilder, StateEffect, StateField } = cmState;
@@ -382,7 +382,7 @@ function buildEditorExtension(plugin) {
           if (seed.size) {
             const view = update.view;
             Promise.resolve().then(() => {
-              try { view.dispatch({ effects: setFixedSet.of(seed) }); } catch (e) { /* 视图已销毁 */ }
+              try { view.dispatch({ effects: setFixedSet.of(seed) }); } catch { /* 视图已销毁 */ }
             });
           }
         }
@@ -493,7 +493,7 @@ function buildEditorExtension(plugin) {
   plugin._activeEffect = setActive;
   plugin._bumpEffect = bump;
   return [fixedField, mutedField, activeField, taggedField, viewPlugin, handlers];
-}
+};
 
 class BlankMaskPlugin extends PluginBase {
   async onload() {
@@ -538,14 +538,14 @@ class BlankMaskPlugin extends PluginBase {
 
     // 阅读模式点正文空白处 -> 解除当前段边框，回到纯阅读
     try {
-      this.registerDomEvent(document, 'mousedown', (ev) => {
+      this.registerDomEvent(activeDocument, 'mousedown', (ev) => {
         const t = ev.target;
         if (!t || !t.closest) return;
         if (t.closest('.blank-mask, .xg-blank')) return;
         if (!this.hasActive()) return;
         this.clearActive(false);
       }, true);
-    } catch (e) { /* 忽略 */ }
+    } catch { /* 忽略 */ }
 
     // 快捷键：插件自己监听（可在设置里改），Obsidian 命令面板里也保留了同名命令
     // 挂在 window 的捕获阶段，尽量抢在 Obsidian 自己的按键处理之前
@@ -587,10 +587,10 @@ class BlankMaskPlugin extends PluginBase {
   }
 
   onunload() {
-    document.body.classList.remove('blank-mask-reveal-all', 'blank-mask-uniform', 'blank-mask-print-keep');
-    STYLE_IDS.forEach((id) => document.body.classList.remove('blank-mask-style-' + id));
-    ['--blank-mask-color', '--blank-mask-uniform-width'].forEach((v) => document.body.style.removeProperty(v));
-    for (let i = 1; i <= MAX_LEVELS; i++) document.body.style.removeProperty('--bm-tag-' + i + '-color');
+    activeDocument.body.classList.remove('blank-mask-reveal-all', 'blank-mask-uniform', 'blank-mask-print-keep');
+    STYLE_IDS.forEach((id) => activeDocument.body.classList.remove('blank-mask-style-' + id));
+    ['--blank-mask-color', '--blank-mask-uniform-width'].forEach((v) => activeDocument.body.style.removeProperty(v));
+    for (let i = 1; i <= MAX_LEVELS; i++) activeDocument.body.style.removeProperty('--bm-tag-' + i + '-color');
   }
 
   // ---------- 快捷键 ----------
@@ -648,23 +648,46 @@ class BlankMaskPlugin extends PluginBase {
   }
 
   // ---------- 状态 ----------
+  /** 所有窗口的 <body>：主窗口 + 弹出窗口，样式变量要在每个窗口里各设一遍 */
+  allBodies() {
+    const list = [];
+    const push = (d) => {
+      if (!d || !d.body || list.indexOf(d.body) >= 0) return;
+      list.push(d.body);
+    };
+    push(activeDocument);
+    try {
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        const el = leaf && leaf.view && leaf.view.containerEl;
+        if (el && el.ownerDocument) push(el.ownerDocument);
+      });
+    } catch {
+      /* 没有 workspace（测试环境）就只管主窗口 */
+    }
+    return list;
+  }
+
   applyBodyState() {
     const s = this.settings;
-    document.body.classList.toggle('blank-mask-uniform', !!s.uniformWidth);
-    document.body.classList.toggle('blank-mask-print-keep', !!s.printKeepMasked);
-    STYLE_IDS.forEach((id) => document.body.classList.remove('blank-mask-style-' + id));
-    document.body.classList.add('blank-mask-style-' + normalizeStyle(s.maskStyle));
-    document.body.style.setProperty('--blank-mask-uniform-width', (Number(s.uniformWidthEm) || 5) + 'em');
+    const style = normalizeStyle(s.maskStyle);
     const color = resolveMaskColor(s);
-    if (color) document.body.style.setProperty('--blank-mask-color', color);
-    else document.body.style.removeProperty('--blank-mask-color');
-
     const levels = normalizeLevels(s.levels);
-    for (let i = 1; i <= MAX_LEVELS; i++) {
-      const lv = levels[i - 1];
-      if (lv) document.body.style.setProperty('--bm-tag-' + i + '-color', lv.color);
-      else document.body.style.removeProperty('--bm-tag-' + i + '-color');
-    }
+    const width = (Number(s.uniformWidthEm) || 5) + 'em';
+
+    this.allBodies().forEach((b) => {
+      b.classList.toggle('blank-mask-uniform', !!s.uniformWidth);
+      b.classList.toggle('blank-mask-print-keep', !!s.printKeepMasked);
+      STYLE_IDS.forEach((id) => b.classList.remove('blank-mask-style-' + id));
+      b.classList.add('blank-mask-style-' + style);
+      b.style.setProperty('--blank-mask-uniform-width', width);
+      if (color) b.style.setProperty('--blank-mask-color', color);
+      else b.style.removeProperty('--blank-mask-color');
+      for (let i = 1; i <= MAX_LEVELS; i++) {
+        const lv = levels[i - 1];
+        if (lv) b.style.setProperty('--bm-tag-' + i + '-color', lv.color);
+        else b.style.removeProperty('--bm-tag-' + i + '-color');
+      }
+    });
   }
 
   currentPath() {
@@ -712,12 +735,12 @@ class BlankMaskPlugin extends PluginBase {
 
   // ---------- 阅读模式 ----------
   readingSpans() {
-    const nodes = document.querySelectorAll('.markdown-reading-view .blank-mask, .markdown-reading-view .xg-blank');
+    const nodes = activeDocument.querySelectorAll('.markdown-reading-view .blank-mask, .markdown-reading-view .xg-blank');
     return Array.prototype.filter.call(nodes, (el) => el.isConnected);
   }
 
   markActiveReading(el) {
-    document.querySelectorAll('.blank-mask.is-active, .xg-blank.is-active').forEach((n) => n.classList.remove('is-active'));
+    activeDocument.querySelectorAll('.blank-mask.is-active, .xg-blank.is-active').forEach((n) => n.classList.remove('is-active'));
     if (el) {
       el.classList.add('is-active');
       this._lastReadingIndex = this.readingSpans().indexOf(el);
@@ -729,7 +752,7 @@ class BlankMaskPlugin extends PluginBase {
     // 按焦点算会导致跳段原地打转（旧写法的 <span class="xg-blank"> 就是这种情况）
     const ai = spans.findIndex((s) => s.classList.contains('is-active'));
     if (ai >= 0) return ai;
-    const i = spans.indexOf(document.activeElement);
+    const i = spans.indexOf(activeDocument.activeElement);
     if (i >= 0) return i;
     return this._lastReadingIndex != null && this._lastReadingIndex < spans.length ? this._lastReadingIndex : -1;
   }
@@ -769,7 +792,7 @@ class BlankMaskPlugin extends PluginBase {
 
   /** 阅读模式：窗口内第一段（往前则最后一段）；都不在窗口里才退回全文首/尾 */
   firstVisibleReadingIndex(spans, dir) {
-    const h = window.innerHeight || document.documentElement.clientHeight || 800;
+    const h = window.innerHeight || activeDocument.documentElement.clientHeight || 800;
     const visible = [];
     for (let i = 0; i < spans.length; i++) {
       const r = spans[i].getBoundingClientRect();
@@ -788,7 +811,7 @@ class BlankMaskPlugin extends PluginBase {
       try {
         const c = cm.coordsAtPos(ed.offsetToPos(ranges[i].innerStart));
         if (c && c.bottom > box.top && c.top < box.bottom) visible.push(i);
-      } catch (e) { /* 跳过取不到坐标的段 */ }
+      } catch { /* 跳过取不到坐标的段 */ }
     }
     if (visible.length) return dir > 0 ? visible[0] : visible[visible.length - 1];
     return dir > 0 ? 0 : ranges.length - 1;
@@ -799,7 +822,7 @@ class BlankMaskPlugin extends PluginBase {
    * 滚就把它送到视口上 1/3 的位置；已经在视口上半部就一动不动。
    */
   placeReadingEl(el) {
-    const h = window.innerHeight || document.documentElement.clientHeight || 800;
+    const h = window.innerHeight || activeDocument.documentElement.clientHeight || 800;
     const rect = el.getBoundingClientRect();
     const comfortable = rect.top >= 0 && rect.bottom <= h && rect.top < h * 0.66;
     if (comfortable) return;
@@ -809,26 +832,26 @@ class BlankMaskPlugin extends PluginBase {
       const sRect = scroller.getBoundingClientRect();
       const top = rect.top - sRect.top + scroller.scrollTop - scroller.clientHeight / 3;
       scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    } catch (e) {
+    } catch {
       /* 拿不到滚动容器就算了，不滚动也不影响功能 */
     }
   }
 
   scrollParent(node) {
     let p = node.parentElement;
-    while (p && p !== document.body) {
+    while (p && p !== activeDocument.body) {
       const st = window.getComputedStyle ? window.getComputedStyle(p) : null;
       if (st && /(auto|scroll)/.test(st.overflowY) && p.scrollHeight > p.clientHeight + 4) return p;
       p = p.parentElement;
     }
-    return document.scrollingElement || document.documentElement || null;
+    return activeDocument.scrollingElement || activeDocument.documentElement || null;
   }
 
   /** 视口中央最近的那一段，作为"当前段"的兜底 */
   nearestVisibleSpan() {
     const spans = this.readingSpans();
     if (!spans.length) return null;
-    const h = window.innerHeight || document.documentElement.clientHeight || 800;
+    const h = window.innerHeight || activeDocument.documentElement.clientHeight || 800;
     let best = null;
     let bestD = Infinity;
     for (const el of spans) {
@@ -848,7 +871,7 @@ class BlankMaskPlugin extends PluginBase {
     try {
       const i = this._idxAt(cm, pt.x, pt.y);
       return i == null ? -1 : i;
-    } catch (e) {
+    } catch {
       return -1;
     }
   }
@@ -914,7 +937,7 @@ class BlankMaskPlugin extends PluginBase {
       const rel = coords.top - rect.top;
       if (rel >= 0 && rel < vh * 0.66) return null;
       return cmView.EditorView.scrollIntoView(pos, { y: 'start', yMargin: Math.round(vh / 3) });
-    } catch (e) {
+    } catch {
       return null;
     }
   }
@@ -941,13 +964,13 @@ class BlankMaskPlugin extends PluginBase {
       if (i >= 0) return { kind: 'reading', index: i, element: hovered, value: hovered.textContent };
     }
     // 2) 键盘流选中的当前段
-    const activeEl = document.querySelector('.markdown-reading-view .blank-mask.is-active, .markdown-reading-view .xg-blank.is-active');
+    const activeEl = activeDocument.querySelector('.markdown-reading-view .blank-mask.is-active, .markdown-reading-view .xg-blank.is-active');
     if (activeEl) {
       const i = spans.indexOf(activeEl);
       if (i >= 0) return { kind: 'reading', index: i, element: activeEl, value: activeEl.textContent };
     }
     // 3) 点过 / 聚焦的那一段
-    const ri = spans.indexOf(document.activeElement);
+    const ri = spans.indexOf(activeDocument.activeElement);
     if (ri >= 0) return { kind: 'reading', index: ri, element: spans[ri], value: spans[ri].textContent };
 
     const ed = this.activeEditor();
@@ -974,16 +997,16 @@ class BlankMaskPlugin extends PluginBase {
   /** 有没有"当前段"（发亮的虚线框） */
   hasActive() {
     if (this._editorActiveIndex != null && this._editorActiveIndex >= 0) return true;
-    return !!document.querySelector('.blank-mask.is-active, .xg-blank.is-active');
+    return !!activeDocument.querySelector('.blank-mask.is-active, .xg-blank.is-active');
   }
 
   /** 有没有钉住的段 */
   hasFixed() {
     const cm = this._lastView;
     if (cm && this._fixedField) {
-      try { const set = cm.state.field(this._fixedField); if (set && set.size) return true; } catch (e) { /* 忽略 */ }
+      try { const set = cm.state.field(this._fixedField); if (set && set.size) return true; } catch { /* 忽略 */ }
     }
-    return !!document.querySelector('.blank-mask.is-revealed, .xg-blank.is-revealed');
+    return !!activeDocument.querySelector('.blank-mask.is-revealed, .xg-blank.is-revealed');
   }
 
   hasAnythingToClear() {
@@ -1005,12 +1028,12 @@ class BlankMaskPlugin extends PluginBase {
 
     const cm = this._lastView;
     if (cm && this._activeEffect && this._editorActiveIndex != null) {
-      try { cm.dispatch({ effects: this._activeEffect.of(null) }); } catch (e) { /* 忽略 */ }
+      try { cm.dispatch({ effects: this._activeEffect.of(null) }); } catch { /* 忽略 */ }
       had = true;
     }
     this._editorActiveIndex = null;
 
-    const ae = document.activeElement;
+    const ae = activeDocument.activeElement;
     if (ae && ae.classList && (ae.classList.contains('blank-mask') || ae.classList.contains('xg-blank')) && ae.blur) {
       ae.blur();
     }
@@ -1104,12 +1127,12 @@ class BlankMaskPlugin extends PluginBase {
   }
 
   toggleRevealAll() {
-    const on = document.body.classList.toggle('blank-mask-reveal-all');
+    const on = activeDocument.body.classList.toggle('blank-mask-reveal-all');
     if (obsidian && obsidian.Notice) new obsidian.Notice(on ? tr('已掀开全部遮黑（再点收回）', 'All blanks revealed (click again to cover)') : tr('已恢复遮盖', 'Blanks covered again'));
   }
 
   clearFixed() {
-    document
+    activeDocument
       .querySelectorAll('.blank-mask.is-revealed, .xg-blank.is-revealed, .hover-muted')
       .forEach((el) => el.classList.remove('is-revealed', 'hover-muted'));
     if (this._fixedEffect) {
@@ -1147,7 +1170,7 @@ class BlankMaskPlugin extends PluginBase {
       const a = ed.posToOffset(ed.getCursor('from'));
       const b = ed.posToOffset(ed.getCursor('to'));
       return { from: Math.min(a, b), to: Math.max(a, b) };
-    } catch (e) { return null; }
+    } catch { return null; }
   }
 
   async forgetMasks(path, values) {
@@ -1173,7 +1196,7 @@ class BlankMaskPlugin extends PluginBase {
       const view = this.mdView();
       const cm = (view && view.editor && view.editor.cm) || this._lastView;
       if (cm && cm.state && cm.state.doc && cm.dispatch) return cm;
-    } catch (e) { /* 忽略 */ }
+    } catch { /* 忽略 */ }
     return null;
   }
 
@@ -1226,7 +1249,7 @@ class BlankMaskPlugin extends PluginBase {
       if (idx < 0) return null;
       const ranges = findMasks(cm.state.doc.toString(), ...this.delims());
       return ranges[idx] || null;
-    } catch (e) { return null; }
+    } catch { return null; }
   }
 
   /** 鼠标悬停的那段 -> 拆掉遮黑（不看光标）。只在编辑模式下改文件 */
@@ -1278,11 +1301,11 @@ class BlankMaskPlugin extends PluginBase {
   unpinCurrentNote() {
     const path = this.currentPath();
     const n = this.countKeys(this.settings.fixed, path);
-    document.querySelectorAll('.blank-mask.is-revealed, .xg-blank.is-revealed')
+    activeDocument.querySelectorAll('.blank-mask.is-revealed, .xg-blank.is-revealed')
       .forEach((el) => el.classList.remove('is-revealed'));
     const cm = this._lastView;
     if (cm && this._setFixedSetEffect) {
-      try { cm.dispatch({ effects: this._setFixedSetEffect.of(new Set()) }); } catch (e) { /* 忽略 */ }
+      try { cm.dispatch({ effects: this._setFixedSetEffect.of(new Set()) }); } catch { /* 忽略 */ }
     }
     this.clearFixedFor(path);
     this.saveData(this.settings).catch(() => {});
@@ -1296,11 +1319,11 @@ class BlankMaskPlugin extends PluginBase {
     for (const k of Object.keys(this.settings.tags)) {
       if (k.indexOf(prefix) === 0) { delete this.settings.tags[k]; n++; }
     }
-    document.querySelectorAll('.blank-mask, .xg-blank').forEach((el) => {
+    activeDocument.querySelectorAll('.blank-mask, .xg-blank').forEach((el) => {
       for (let i = 1; i <= MAX_LEVELS; i++) el.classList.remove('bm-tag-' + i);
     });
     const cm = this._lastView;
-    if (cm && this._bumpEffect) { try { cm.dispatch({ effects: this._bumpEffect.of(null) }); } catch (e) { /* 忽略 */ } }
+    if (cm && this._bumpEffect) { try { cm.dispatch({ effects: this._bumpEffect.of(null) }); } catch { /* 忽略 */ } }
     this.saveData(this.settings).catch(() => {});
     this.notice(n ? tr('已清除本篇 ' + n + ' 处颜色标记', 'Cleared ' + n + ' colour tag(s) in this note') : tr('本篇没有颜色标记', 'No colour tags in this note'));
   }
@@ -1352,7 +1375,7 @@ class BlankMaskPlugin extends PluginBase {
     });
 
     const [open, close] = this.delims();
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    const walker = activeDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
       acceptNode: (node) => {
         const parent = node.parentElement;
         if (!parent) return NodeFilter.FILTER_REJECT;
@@ -1373,16 +1396,16 @@ class BlankMaskPlugin extends PluginBase {
     const segs = splitSegments(text, open, close);
     if (!segs.some((s) => s.type === 'mask')) return;
 
-    const frag = document.createDocumentFragment();
+    const frag = activeDocument.createDocumentFragment();
     for (const seg of segs) {
-      if (seg.type === 'text') frag.appendChild(document.createTextNode(seg.value));
+      if (seg.type === 'text') frag.appendChild(activeDocument.createTextNode(seg.value));
       else frag.appendChild(this.createMask(seg.value, path));
     }
     if (node.parentNode) node.parentNode.replaceChild(frag, node);
   }
 
   createMask(content, path) {
-    const span = document.createElement('span');
+    const span = activeDocument.createElement('span');
     let cls = 'blank-mask';
     if (content.length > LONG_MASK_CHARS) cls += ' bm-long';
     const tag = this.tagFor(path || this.currentPath(), content);
@@ -1427,7 +1450,7 @@ class BlankMaskPlugin extends PluginBase {
       evt.stopPropagation();
       // 只记住这一段（给 Alt+Enter、上色用），不产生 is-active：
       // 虚线框是"键盘流当前段"的标记，鼠标点击不该留下它，之前的也一并清掉
-      document.querySelectorAll('.blank-mask.is-active, .xg-blank.is-active')
+      activeDocument.querySelectorAll('.blank-mask.is-active, .xg-blank.is-active')
         .forEach((n) => n.classList.remove('is-active'));
       this._lastReadingIndex = this.readingSpans().indexOf(span);
       toggle();
@@ -1447,7 +1470,7 @@ class BlankMaskPlugin extends PluginBase {
 }
 
 /** 快捷键录制输入框：主键 + 备用键 */
-function makeHotkeyRecorder(S, containerEl, label, desc, plugin, key) {
+const makeHotkeyRecorder = function makeHotkeyRecorder(S, containerEl, label, desc, plugin, key) {
   const slot = (idx) => (t) => {
     const cur = () => {
       const arr = plugin.settings.hotkeys[key] || [];
@@ -1484,7 +1507,7 @@ function makeHotkeyRecorder(S, containerEl, label, desc, plugin, key) {
     });
   };
   return new S(containerEl).setName(label).setDesc(desc).addText(slot(0)).addText(slot(1));
-}
+};
 
 class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class {}) {
   constructor(app, plugin) {
@@ -1507,8 +1530,8 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
     containerEl.createEl('p', {
       text:
         'Blank Mask v' + ver +
-        tr('　·　命令面板里搜「本篇」可以找到按笔记清除的四条命令',
-           '　·　search "This note" in the command palette for the per-note commands'),
+        tr(' · 命令面板里搜「本篇」可以找到按笔记清除的四条命令',
+           ' · search "This note" in the command palette for the per-note commands'),
       attr: { style: 'opacity:.7;font-size:12px;margin:0 0 6px' },
     });
 
@@ -1740,7 +1763,7 @@ class BlankMaskSettingTab extends (obsidian ? obsidian.PluginSettingTab : class 
         b.setButtonText(tr('清除', 'Clear')).onClick(async () => {
           p.settings.tags = {};
           await this.save();
-          document.querySelectorAll('[class*="bm-tag-"]').forEach((el) => {
+          activeDocument.querySelectorAll('[class*="bm-tag-"]').forEach((el) => {
             for (let i = 1; i <= MAX_LEVELS; i++) el.classList.remove('bm-tag-' + i);
           });
           if (obsidian && obsidian.Notice) {
