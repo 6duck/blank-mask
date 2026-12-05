@@ -477,6 +477,36 @@ console.log('按住方向键连跳（节流）:');
   await p2.applyTag(0);
   eq('Alt+0 清掉颜色', root.querySelectorAll('[class*="bm-tag-"]').length, 0);
 
+console.log('钉住后换色不改钉住的那块:');
+{
+  const box = document.createElement('div');
+  box.className = 'markdown-reading-view';
+  document.body.appendChild(box);
+  box.innerHTML = '<p>甲 @@一段@@ 乙 @@二段@@ 丙 @@三段@@</p>';
+  const ph = makePlugin();
+  ph.processElement(box, 'notes/hover.md');
+  const sp = box.querySelectorAll('.blank-mask');
+
+  // 模拟：点击钉住第一段（拿到焦点 + 显形）
+  document.querySelectorAll('.is-active').forEach((n) => n.classList.remove('is-active'));
+  sp[0].focus();
+  sp[0].classList.add('is-revealed');
+  eq('第一段拿到焦点', document.activeElement === sp[0], true);
+
+  // 鼠标移到第二段上
+  ph._hoverSpan = sp[1];
+  let cur = ph.locateCurrent();
+  eq('当前段就是鼠标停着的那段', !!(cur && cur.element === sp[1]), true);
+  eq('内容就是第二段', cur && cur.value, '二段');
+
+  // 鼠标移开：才退回聚焦的那段
+  ph._hoverSpan = null;
+  cur = ph.locateCurrent();
+  eq('鼠标不在遮黑上时退回焦点段', !!(cur && cur.element === sp[0]), true);
+
+  box.remove();
+}
+
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();

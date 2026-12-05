@@ -933,18 +933,22 @@ class BlankMaskPlugin extends PluginBase {
 
   locateCurrent() {
     const spans = this.readingSpans();
-    const ri = spans.indexOf(document.activeElement);
-    if (ri >= 0) return { kind: 'reading', index: ri, element: spans[ri], value: spans[ri].textContent };
-    const activeEl = document.querySelector('.markdown-reading-view .blank-mask.is-active');
-    if (activeEl) {
-      const i = spans.indexOf(activeEl);
-      if (i >= 0) return { kind: 'reading', index: i, element: activeEl, value: activeEl.textContent };
-    }
+    // 1) 鼠标停着的那一段，阅读模式同样优先：
+    //    钉住一个块会让它拿到焦点，如果先看焦点，换色就会改到钉住的那块上
     const hovered = this._hoverSpan;
     if (hovered && hovered.isConnected) {
       const i = spans.indexOf(hovered);
       if (i >= 0) return { kind: 'reading', index: i, element: hovered, value: hovered.textContent };
     }
+    // 2) 键盘流选中的当前段
+    const activeEl = document.querySelector('.markdown-reading-view .blank-mask.is-active, .markdown-reading-view .xg-blank.is-active');
+    if (activeEl) {
+      const i = spans.indexOf(activeEl);
+      if (i >= 0) return { kind: 'reading', index: i, element: activeEl, value: activeEl.textContent };
+    }
+    // 3) 点过 / 聚焦的那一段
+    const ri = spans.indexOf(document.activeElement);
+    if (ri >= 0) return { kind: 'reading', index: ri, element: spans[ri], value: spans[ri].textContent };
 
     const ed = this.activeEditor();
     if (!ed) return null;
