@@ -1,6 +1,6 @@
 {
   "name": "blank-mask",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Obsidian plugin: cover @@answer@@ blanks, hover to peek, click to pin.",
   "scripts": {
