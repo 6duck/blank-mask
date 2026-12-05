@@ -1,0 +1,10 @@
+{
+  "id": "blank-mask",
+  "name": "Blank Mask",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Turn @@answer@@ into a covered blank: hover to peek, click to pin, or walk through with the keyboard. Six cover styles, six colour tags, pinned reveals remembered per note.",
+  "author": "6duck",
+  "authorUrl": "https://github.com/6duck",
+  "isDesktopOnly": false
+}

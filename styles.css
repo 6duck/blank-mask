@@ -1,0 +1,170 @@
+/* ============================================================
+   Blank Mask — 遮黑背诵  v1.11.1
+   · 6 种遮盖样式（solid / soft / dotted / skeleton / blur / outline）
+   · 颜色标记 1–6 级，只改 --bm-fill 一个变量
+   · 当前段虚线框，钉住后实线框
+   判定单位 = 一段连续的遮黑文本（一个 span）
+   ============================================================ */
+
+.blank-mask,
+.xg-blank {
+  /* 该块的基础颜色：默认取遮黑色，带标记时被标记色覆盖 */
+  --bm-fill: var(--blank-mask-color, var(--text-normal, currentColor));
+  background-color: var(--bm-fill);
+  color: transparent !important;
+  border-radius: 3px;
+  padding: 0 .18em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  text-shadow: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .12s ease, color .12s ease;
+}
+
+/* ---------- 颜色标记：只换 --bm-fill，样式差异由下面的样式规则接管 ---------- */
+.blank-mask.bm-tag-1, .xg-blank.bm-tag-1 { --bm-fill: var(--bm-tag-1-color, #c9544f); }
+.blank-mask.bm-tag-2, .xg-blank.bm-tag-2 { --bm-fill: var(--bm-tag-2-color, #b98524); }
+.blank-mask.bm-tag-3, .xg-blank.bm-tag-3 { --bm-fill: var(--bm-tag-3-color, #3f7f5f); }
+.blank-mask.bm-tag-4, .xg-blank.bm-tag-4 { --bm-fill: var(--bm-tag-4-color, #5b7bb5); }
+.blank-mask.bm-tag-5, .xg-blank.bm-tag-5 { --bm-fill: var(--bm-tag-5-color, #8a6bb0); }
+.blank-mask.bm-tag-6, .xg-blank.bm-tag-6 { --bm-fill: var(--bm-tag-6-color, #6b8f3f); }
+
+/* ---------- 样式 1：纯色块（默认，基类即此样式，无需额外规则） ---------- */
+
+/* ---------- 样式 2：浅底 + 细边 ---------- */
+body.blank-mask-style-soft .blank-mask,
+body.blank-mask-style-soft .xg-blank {
+  background-color: var(--bm-fill);
+  background-color: color-mix(in srgb, var(--bm-fill) 34%, transparent);
+  box-shadow: inset 0 0 0 1px var(--bm-fill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bm-fill) 78%, transparent);
+}
+
+/* ---------- 样式 3：斜纹 ---------- */
+body.blank-mask-style-dotted .blank-mask,
+body.blank-mask-style-dotted .xg-blank {
+  background-color: var(--bm-fill);
+  background-color: color-mix(in srgb, var(--bm-fill) 22%, transparent);
+  background-image: repeating-linear-gradient(45deg, var(--bm-fill) 0 3px, transparent 3px 8px);
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--bm-fill) 85%, transparent) 0 3px,
+    transparent 3px 8px
+  );
+  border-radius: 2px;
+}
+
+/* ---------- 样式 4：骨架条 ---------- */
+body.blank-mask-style-skeleton .blank-mask,
+body.blank-mask-style-skeleton .xg-blank {
+  background-color: var(--bm-fill);
+  background-color: color-mix(in srgb, var(--bm-fill) 30%, transparent);
+  border-radius: 5px;
+}
+
+/* ---------- 样式 5：柔光块（边缘羽化） ---------- */
+body.blank-mask-style-glow .blank-mask,
+body.blank-mask-style-glow .xg-blank {
+  background-color: var(--bm-fill);
+  background-color: color-mix(in srgb, var(--bm-fill) 74%, transparent);
+  box-shadow: 0 0 6px 2px color-mix(in srgb, var(--bm-fill) 38%, transparent);
+}
+
+/* ---------- 样式 6：只描边 ---------- */
+body.blank-mask-style-outline .blank-mask,
+body.blank-mask-style-outline .xg-blank {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--bm-fill);
+  border-radius: 2px;
+}
+
+/* ---------- 显形：任何样式都要能干净露出文字 ---------- */
+.blank-mask:hover:not(.hover-muted),
+.blank-mask:active:not(.hover-muted),
+.xg-blank:hover:not(.hover-muted),
+.xg-blank:active:not(.hover-muted),
+.blank-mask:focus-visible,
+.xg-blank:focus-visible,
+/* 键盘流选中的当前段：不依赖 focus-visible 的启发式，直接显形 */
+.blank-mask.is-active,
+.xg-blank.is-active,
+.blank-mask.is-revealed,
+.xg-blank.is-revealed,
+body.blank-mask-reveal-all .blank-mask,
+body.blank-mask-reveal-all .xg-blank {
+  background-color: var(--background-modifier-hover, rgba(128, 128, 128, .22)) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--text-normal) !important;
+  text-shadow: none !important;
+  user-select: text;
+}
+
+/* ---------- 当前段：虚线；钉住后实线 ---------- */
+.blank-mask.is-active,
+.xg-blank.is-active {
+  --bm-active-color: var(--bm-fill, var(--interactive-accent, #7f6df2));
+  outline: 2px dashed var(--bm-active-color);
+  outline-offset: 1px;
+}
+.blank-mask.is-active.is-revealed,
+.xg-blank.is-active.is-revealed {
+  outline-style: solid;
+}
+.blank-mask.is-revealed,
+.xg-blank.is-revealed {
+  --bm-active-color: var(--bm-fill, var(--interactive-accent, #7f6df2));
+  outline: 2px solid var(--bm-active-color);
+  outline-offset: 1px;
+}
+
+/* ---------- 统一宽度（只作用于短答案） ---------- */
+body.blank-mask-uniform .blank-mask:not(.bm-long),
+body.blank-mask-uniform .xg-blank:not(.bm-long) {
+  display: inline-block;
+  width: var(--blank-mask-uniform-width, 5em);
+  max-width: var(--blank-mask-uniform-width, 5em);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  vertical-align: bottom;
+}
+
+body.blank-mask-uniform .blank-mask:not(.bm-long):hover,
+body.blank-mask-uniform .blank-mask:not(.bm-long).is-revealed,
+body.blank-mask-uniform .blank-mask:not(.bm-long).is-active,
+body.blank-mask-uniform .blank-mask:not(.bm-long):focus-visible,
+body.blank-mask-uniform .xg-blank:not(.bm-long):hover,
+body.blank-mask-uniform .xg-blank:not(.bm-long).is-revealed,
+body.blank-mask-uniform .xg-blank:not(.bm-long).is-active,
+body.blank-mask-uniform .xg-blank:not(.bm-long):focus-visible,
+body.blank-mask-reveal-all.blank-mask-uniform .blank-mask,
+body.blank-mask-reveal-all.blank-mask-uniform .xg-blank {
+  width: auto;
+  max-width: none;
+  overflow: visible;
+}
+
+/* ---------- 打印 ---------- */
+@media print {
+  body:not(.blank-mask-print-keep) .blank-mask,
+  body:not(.blank-mask-print-keep) .xg-blank {
+    background: transparent !important;
+    background-image: none !important;
+    color: var(--text-normal) !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+  /* 保留遮黑时，一律印成实心色块，别印半透明/斜纹，纸上分不清 */
+  body.blank-mask-print-keep .blank-mask,
+  body.blank-mask-print-keep .xg-blank {
+    background-color: var(--bm-fill) !important;
+    background-image: none !important;
+    color: transparent !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "blank-mask",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Obsidian plugin: cover @@answer@@ blanks, hover to peek, click to pin.",
+  "scripts": {
+    "test": "node test.js && node dom-test.js && node cm-test.js"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.8",
+    "jsdom": "^26.1.0"
+  }
+}
